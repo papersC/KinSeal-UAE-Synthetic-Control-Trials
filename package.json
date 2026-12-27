@@ -1,0 +1,14 @@
+{
+  "name": "kinseal-uae-synthetic-control-trials",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "compile": "node scripts/compile.js",
+    "test": "node tests/contract.test.js"
+  },
+  "dependencies": {
+    "ethers": "6.18.0",
+    "ganache": "7.9.2",
+    "solc": "0.9.0"
+  }
+}

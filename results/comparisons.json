@@ -1,0 +1,156 @@
+[
+  {
+    "method": "5-NN matching",
+    "n": 2400,
+    "rmse_difference": -0.19011805182249614,
+    "low": -0.20779803878750455,
+    "high": -0.1737641313905314
+  },
+  {
+    "method": "Always expanded robust",
+    "n": 2400,
+    "rmse_difference": 0.02867130159580572,
+    "low": 0.025937375765072462,
+    "high": 0.031350339060686044
+  },
+  {
+    "method": "Balanced RCT",
+    "n": 2400,
+    "rmse_difference": -0.07239181896860958,
+    "low": -0.08899657911495124,
+    "high": -0.0563725835477874
+  },
+  {
+    "method": "Cherry-picked seed",
+    "n": 1200,
+    "rmse_difference": -0.15560552736008462,
+    "low": -0.17494855643787027,
+    "high": -0.1356471552835171
+  },
+  {
+    "method": "Cherry-picked seed and analysis",
+    "n": 1200,
+    "rmse_difference": -0.18092139276477384,
+    "low": -0.20169001485878058,
+    "high": -0.16046443559470297
+  },
+  {
+    "method": "Full synthetic causal VAE",
+    "n": 2400,
+    "rmse_difference": -0.1513565733440665,
+    "low": -0.16780118846220046,
+    "high": -0.13545453447273823
+  },
+  {
+    "method": "Global agreement",
+    "n": 2400,
+    "rmse_difference": -0.012405863890225188,
+    "low": -0.015558777432853471,
+    "high": -0.009291231542907091
+  },
+  {
+    "method": "Historical controls",
+    "n": 2400,
+    "rmse_difference": -0.2709873052423588,
+    "low": -0.29363212700678426,
+    "high": -0.25029173359004
+  },
+  {
+    "method": "Ignore family correlation",
+    "n": 2400,
+    "rmse_difference": -0.024415948874172644,
+    "low": -0.027093738269956858,
+    "high": -0.021517978309262775
+  },
+  {
+    "method": "No bias allowance",
+    "n": 2400,
+    "rmse_difference": -0.024283122038276955,
+    "low": -0.026940086335325658,
+    "high": -0.02209869299301978
+  },
+  {
+    "method": "No dispersion check",
+    "n": 2400,
+    "rmse_difference": -0.0023600171866774433,
+    "low": -0.007925128161540673,
+    "high": 0.00189903421990395
+  },
+  {
+    "method": "No fallback",
+    "n": 2400,
+    "rmse_difference": -0.024283122038276955,
+    "low": -0.026903389773165642,
+    "high": -0.021351237965324205
+  },
+  {
+    "method": "No propensity weighting",
+    "n": 2400,
+    "rmse_difference": -0.024075828751646794,
+    "low": -0.02677957240946588,
+    "high": -0.021276005948203586
+  },
+  {
+    "method": "Prognostic adjustment",
+    "n": 2400,
+    "rmse_difference": -0.0416733656093323,
+    "low": -0.044961766600407654,
+    "high": -0.03847632141033269
+  },
+  {
+    "method": "Random forest synthetic",
+    "n": 2400,
+    "rmse_difference": -0.17082839519430226,
+    "low": -0.1897111915572921,
+    "high": -0.15260962416230128
+  },
+  {
+    "method": "Real controls only",
+    "n": 2400,
+    "rmse_difference": -0.12570590684616273,
+    "low": -0.14607523404342204,
+    "high": -0.10996935076858119
+  },
+  {
+    "method": "Ridge adaptive",
+    "n": 2400,
+    "rmse_difference": -0.02653676026469648,
+    "low": -0.030733043069785915,
+    "high": -0.023943093983021014
+  },
+  {
+    "method": "Ridge synthetic",
+    "n": 2400,
+    "rmse_difference": -0.15424562209281462,
+    "low": -0.17175083422379936,
+    "high": -0.1369580191918883
+  },
+  {
+    "method": "Robust Bayesian borrowing",
+    "n": 2400,
+    "rmse_difference": 0.008554609359798931,
+    "low": 0.004610108606545524,
+    "high": 0.012738758660332805
+  },
+  {
+    "method": "Single-seed full synthetic",
+    "n": 1200,
+    "rmse_difference": -0.15235665624566916,
+    "low": -0.17049691774712117,
+    "high": -0.13456669084399706
+  },
+  {
+    "method": "TARNet synthetic",
+    "n": 2400,
+    "rmse_difference": -0.15151797242785253,
+    "low": -0.16799574636129125,
+    "high": -0.13600247284806086
+  },
+  {
+    "method": "Test-then-pool",
+    "n": 2400,
+    "rmse_difference": -0.0130948718035937,
+    "low": -0.018053764555784307,
+    "high": -0.008058849003640484
+  }
+]

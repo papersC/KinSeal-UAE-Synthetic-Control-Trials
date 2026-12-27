@@ -1,0 +1,11 @@
+.tools/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.blg
+paper/*.bbl
+*.zip

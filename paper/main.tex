@@ -1,0 +1,379 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{xurl}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black}
+\begin{document}
+
+\title{KinSeal: Contract-Enforced Causal Generation and Family-Aware Borrowing for Synthetic Control Arms in Rare-Disease Trials at UAE Public Hospitals}
+
+\author{Khaled~Adnan~Almiani%
+\thanks{K.~A.~Almiani is with the Department of Computer Information Science, Higher Colleges of Technology, Fujairah, United Arab Emirates.}%
+\thanks{Manuscript prepared for submission to \textit{IEEE Journal of Biomedical and Health Informatics}.}}
+
+\markboth{Prepared for Submission to IEEE Journal of Biomedical and Health Informatics}%
+{Almiani: KinSeal: Contract-Enforced Causal Generation for Rare-Disease Trials}
+
+\maketitle
+
+\begin{abstract}
+Synthetic control arms could reduce the number of patients assigned to standard care in rare-disease trials, but generated cohorts and the rules used to analyze them can be selected after outcomes become known. We propose KinSeal, a protocol for UAE public hospitals that combines a causal variational autoencoder with a smart contract. Before enrollment, the contract locks the model, generation procedure, and analysis plan. Randomness revealed after enrollment determines treatment allocation and counterfactual generation. The contract computes family-aware, subgroup-specific borrowing weights from concurrent controls and opens additional recruitment when agreement is insufficient. We evaluated the protocol in 2,400 simulated trials based on two public datasets, under concordant, familial, and distribution-shift scenarios. KinSeal reduced treatment-effect root mean square error from 0.303 for unrestricted synthetic controls to 0.152 and reduced type-I error from 16.3\% to 6.2\%. Under opposing subgroup shifts, its subgroup-specific error was 0.197, compared with 0.535 for robust Bayesian borrowing. The latter remained more accurate for the overall effect across all scenarios, with an error of 0.143. Local Ethereum Virtual Machine tests confirmed enforcement of the protocol and agreement between on-chain and off-chain calculations. The study uses public and simulated data and does not involve UAE patient records.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Clinical trials, causal generative models, synthetic control arms, blockchain, rare diseases, adaptive borrowing, United Arab Emirates.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Rare-disease trials often cannot recruit enough patients for a conventional randomized comparison. External and synthetic control arms can reduce the number of patients assigned to standard care, but they introduce risks from differences between historical and current populations, changes in clinical practice, and analytical choices made after outcomes are known \cite{thorlund2020,fda2023}. Generative models add a further degree of freedom: a sponsor can generate many plausible control cohorts by changing the model, the sampling seed, or the rule that combines synthetic and real patients.
+
+This problem is relevant to public healthcare in the United Arab Emirates (UAE). The Department of Health--Abu Dhabi launched its genome program in 2019, with Abu Dhabi Health Services Company (SEHA) identified as a participant in applying the program's results \cite{doh2019}. In March 2026, the same department announced and funded a UAE-first gene therapy trial for MerTK-related retinitis pigmentosa, a rare inherited eye disease \cite{doh2026}. Inherited disorders are an established concern in the UAE population \cite{uae2023,uae2025}. An older survey conducted in Al Ain and Dubai reported consanguinity in 50.5\% of participating married women \cite{algazali1997}; this historical figure is not a current national estimate, but it motivates attention to related patients. If several members of one family enter a small control arm, treating them as independent observations overstates the information available to validate a synthetic comparator.
+
+We propose \emph{KinSeal}, a protocol for a consortium of UAE public hospitals. A causal variational autoencoder (VAE) learns treatment-specific outcome distributions from historical records and generates control outcomes for newly enrolled patients. Before enrollment, the sponsor locks the model, generation procedure, and analysis plan. Enrollment opens only after approval by an ethics committee and participating hospitals. Once enrollment closes, independent committee members reveal randomness that determines both treatment allocation and synthetic generation. The contract then computes subgroup-specific borrowing weights from concurrent controls, accounting for family correlation. If agreement is insufficient, it opens a second enrollment stage. Treated outcomes are accepted only after the borrowing decision is fixed.
+
+The contribution is the coupling of these decisions in one executable trial protocol. Neither causal VAEs nor dynamic borrowing nor blockchain-based trial registration is new in isolation. Our aim is to make the generation and statistical use of synthetic controls jointly enforceable, while addressing familial dependence that is particularly relevant to inherited diseases.
+
+The paper makes three contributions:
+\begin{enumerate}
+\item a causal generative procedure that produces counterfactual control outcomes under an explicit intervention, using propensity weighting to address confounding in historical treatment assignment;
+\item a smart-contract protocol that derives randomization and generation seeds after enrollment, executes family-aware borrowing on chain, and changes recruitment when synthetic controls disagree with real controls; and
+\item an evaluation against statistical, matching, predictive, and generative baselines under six scenarios, including selective reporting and contract-level tests.
+\end{enumerate}
+All experiments use public non-UAE datasets with simulated trial outcomes or simulated family structures. No Emirati Genome Programme data, UAE hospital records, or government endorsement are involved.
+
+\section{Related Work}
+\subsection{Causal and Generative Models for Treatment Effects}
+Potential-outcome methods estimate treatment effects by comparing outcomes under alternative interventions. Neural methods can learn separate outcome surfaces for different treatments. TARNet, introduced with counterfactual representation learning by Shalit et al., is a representative two-head model \cite{shalit2017}. VAEs provide a latent-variable approach to generation \cite{kingma2014}. CEVAE extends this approach to causal inference with hidden confounding \cite{louizos2017}, and deep structural causal models formalize counterfactual generation through latent variables \cite{pawlowski2020}. KinSeal uses a simpler conditional VAE: it assumes no unmeasured confounding in the historical data and generates control outcomes from baseline covariates alone.
+
+Generative models have also been used to create clinical trial data. Eckardt et al. generated synthetic acute myeloid leukemia patients to mimic clinical trials \cite{aml2024}. Lukas et al. examined synthetic controls in spinal cord injury \cite{spinal2025}, and Elvatun et al. studied synthetic external controls for small single-arm trials \cite{plos2024}. Chassat et al. considered validity requirements for generated trial data with survival endpoints \cite{chassat2025}. Bertolini et al. analyzed digital twins as synthetic controls in single-arm trials, including doubly robust estimation \cite{bertolini2026}. These studies focus on constructing and evaluating comparators; KinSeal additionally constrains when and how a comparator may be generated and used.
+
+\subsection{Borrowing from External Controls}
+The use of historical controls has long required explicit comparability criteria \cite{pocock1976}. Power priors discount external likelihoods \cite{ibrahim2000}. Meta-analytic and commensurate priors model relationships between historical and current studies \cite{neuenschwander2010,hobbs2012}, and robust meta-analytic-predictive priors reduce borrowing when studies conflict \cite{schmidli2014}. Viele et al. compared several such approaches, including test-then-pool procedures \cite{viele2014}. Prognostic covariate adjustment instead uses a fixed outcome prediction to improve precision in a randomized trial \cite{schuler2022}.
+
+Recent work extends dynamic borrowing to covariate-dependent synthetic priors \cite{schwartz2025}, heterogeneous external data \cite{he2026}, and risk-bounded borrowing from multiple historical controls \cite{harbor2026}. Conditional borrowing has also been studied for hybrid control arms \cite{conditional2022}. KinSeal builds on this literature rather than replacing it. Its borrowing rule is deliberately simple enough to execute in fixed-point arithmetic on a blockchain, and its agreement test treats families as correlated units.
+
+\subsection{Blockchain and Trial Preregistration}
+Preregistration separates planned analyses from analyses chosen after seeing results \cite{nosek2018}; reporting guidelines likewise require prospective specification of trial methods \cite{hopewell2025}. Nugent et al. proposed blockchain smart contracts to improve clinical-trial transparency \cite{nugent2016}. Benchoufi and Ravaud discussed blockchain for clinical research quality \cite{benchoufi2017}, and Maslove et al. demonstrated blockchain management of trial data \cite{maslove2018}. Wong et al. presented a prototype for running trials in an untrustworthy environment \cite{wong2019}. Subsequent systems re-engineered clinical trial management with blockchain \cite{reengineering2022}, and a 2026 systematic review examined smart-contract automation of clinical trials \cite{blockchain2026}. SENTINEL-Chain combines blockchain governance with privacy-preserving healthcare data publishing, although its focus is data release rather than randomized trial analysis \cite{sentinel2026}.
+
+The closest combination of prior ideas is therefore blockchain-based trial preregistration together with generative synthetic controls and dynamic borrowing. KinSeal differs in the evaluated integration: post-enrollment randomness drives both allocation and counterfactual generation, the contract itself calculates family-aware borrowing, and disagreement triggers a prescribed fallback cohort. We do not claim that each individual component is unprecedented.
+
+\section{Method}
+\subsection{Setting and Causal Assumptions}
+Consider historical records $\mathcal{D}_H=\{(X_i,A_i,Y_i,F_i)\}$, where $X_i$ contains baseline covariates, $A_i\in\{0,1\}$ is treatment, $Y_i$ is a continuous outcome, and $F_i$ is a family identifier. Larger outcomes are assumed to be better. A prospective trial enrolls patients from two prespecified subgroups $G_i\in\{0,1\}$.
+
+We assume consistency, positivity, and conditional exchangeability in the historical data:
+\begin{equation}
+\{Y_i(0),Y_i(1)\}\perp A_i\mid X_i,\qquad 0<P(A_i=1\mid X_i)<1.
+\end{equation}
+The prospective trial randomizes treatment within subgroups. The primary estimand is the average treatment effect among the treated patients included in the final analysis. If the historical model does not transport to the current trial, concurrent controls provide evidence of that discrepancy.
+
+\subsection{Causal Conditional VAE}
+The model defines a conditional latent prior and an encoder,
+\begin{align}
+p_\theta(z\mid x)&=\mathcal{N}\!\left(\mu_p(x),\operatorname{diag}\sigma_p^2(x)\right),\\
+q_\phi(z\mid x,a,y)&=\mathcal{N}\!\left(\mu_q(x,a,y),\operatorname{diag}\sigma_q^2(x,a,y)\right).
+\end{align}
+Each intervention has a separate decoder,
+\begin{equation}
+Y(a)=L_a(x)+\tfrac12 h_a(x,z)+\epsilon_a,\quad
+\epsilon_a\sim\mathcal{N}(0,\nu_a^2),
+\end{equation}
+where $L_a$ is a ridge-initialized linear function and $h_a$ is a neural network. The latent dimension is four, and hidden layers contain 32 hyperbolic-tangent units.
+
+Training minimizes a weighted combination of the posterior reconstruction likelihood, the squared error of samples drawn from the conditional prior, the Kullback--Leibler divergence between posterior and prior, and a covariate reconstruction term. Specifically,
+\begin{equation}
+\begin{split}
+\mathcal{L}={}&\frac1n\sum_i \omega_i\Big[
+\frac14\operatorname{NLL}(y_i\mid x_i,a_i,z_i^q)
++(y_i-\hat y_i^p)^2\\
+&\hspace{2cm}+\beta\,\mathrm{KL}(q_\phi\Vert p_\theta)\Big]
++\mathcal{R},
+\end{split}
+\end{equation}
+with $\beta$ increasing linearly to 0.15 over 30 epochs. $\mathcal R$ contains a weak standard-normal penalty on the prior, covariate reconstruction, and decoder regularization. The stabilized weights $\omega_i$ are obtained from logistic regression and clipped to $[0.25,4]$.
+
+For a prospective patient, only baseline covariates are available. We draw $M=32$ latent values from $p_\theta(z\mid x_i)$ and set $a=0$:
+\begin{equation}
+m_i=\frac1M\sum_{\ell=1}^{M}Y_i^{(\ell)}(0).
+\end{equation}
+This is generation from the interventional distribution conditional on baseline covariates. It is not an individual-level abduction procedure, because the trial patient's control outcome is not used to infer the latent value.
+
+\subsection{Family-Aware Adaptive Borrowing}
+Define residuals $r_i=Y_i-m_i$. For each subgroup $g$, let $d_g$ be the mean residual among real controls. Historical calibration supplies subgroup residual variances $\sigma_g^2$ and an intraclass correlation $\rho$. The calibrated variance of $d_g$ is
+\begin{equation}
+V_g^{\mathrm{cal}}=\frac{\sigma_g^2}{n_g^2}
+\sum_f\left[k_{fg}+\rho k_{fg}(k_{fg}-1)\right],
+\end{equation}
+where $k_{fg}$ is the number of controls from family $f$ in subgroup $g$. We average this quantity with the empirical family-clustered variance to obtain $V_g$.
+
+The synthetic weight combines mean agreement and dispersion:
+\begin{align}
+w_g&=\frac{0.9}{1+\left[\max(d_g^2/V_g-1,0)/4\right]^2}
+\notag\\
+&\quad\cdot\frac{1}{1+\left[\max(q_g-1.5,0)\right]^2},\\
+q_g&=\frac{1}{n_g\sigma_g^2}\sum_{i\in C_g}r_i^2.
+\end{align}
+The cap retains at least a small correction from concurrent controls. The second-moment term also responds to changes in outcome variability.
+
+Let $T$ and $C$ denote treated and control patients, and let $\alpha_g=|T_g|/|T|$. The hybrid estimator is
+\begin{equation}
+\hat\tau=\sum_{g=0}^{1}\alpha_g
+\left[
+\frac{1}{|T_g|}\sum_{i\in T_g}(Y_i-m_i)
+-(1-w_g)d_g
+\right].
+\end{equation}
+When $w_g=0$, concurrent controls fully correct the generated outcomes; when $w_g$ is large, the estimator relies mainly on generated controls.
+
+Variance estimation averages an empirical family-clustered variance and a calibrated variance of the corresponding linear combination of residuals. We add
+\begin{equation}
+V_{\mathrm{extra}}=\sum_g\alpha_g^2w_g^2
+\left(\frac{d_g^2+V_g}{4}\right)
+\end{equation}
+as a heuristic allowance for uncertainty introduced by borrowing. Confidence intervals and two-sided tests use a normal critical value of 1.96. This allowance is not a formal guarantee of exact type-I error control under adaptive weighting.
+
+\subsection{Contract Protocol}
+Fig.~\ref{fig:architecture} shows the protocol. The sponsor commits hashes of the trained model, generation code, analysis code, and historical data, together with calibration parameters. The ethics committee and at least two hospitals approve the same protocol hash before enrollment begins. The contract rejects duplicate patients and patients or families registered in the historical cohort.
+
+After the initial cohort closes, three independent committee members commit to random secrets. Reveals begin only after all commitments are recorded. The contract hashes the revealed secrets with the protocol and cohort hashes. If a member fails to reveal before the deadline, the trial can only be aborted; the sponsor cannot request a new seed for the same trial. Within each subgroup, the contract ranks patients by a hash of the seed and assigns a fixed number to control.
+
+Two independent auditors submit generated control means. The contract checks that both submissions match and refer to the locked model and the derived generation seed. Hospitals then submit control outcomes. The contract calculates $w_g$ using integer arithmetic with scale $10^9$. If either weight is below 0.5, it opens fallback enrollment for 16 additional patients, eight per subgroup, randomized equally between treatment and control. In a subgroup that triggered fallback, the final synthetic weight becomes zero; the other subgroup retains its initial weight. Otherwise, the initial weights remain fixed. Only then does the contract accept treated outcomes and compute the final estimate.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.98\textwidth]{figures/fig1_architecture.pdf}
+\caption{KinSeal protocol. The blockchain controls enrollment, randomization, generation seeds, borrowing decisions, fallback recruitment, and the order in which outcomes are accepted.}
+\label{fig:architecture}
+\end{figure*}
+
+\subsection{Trust and Privacy Assumptions}
+The protocol assumes that at least one randomness committee member keeps its secret until the reveal phase, that the two auditors do not jointly approve an incorrect generation, and that hospitals submit correct clinical outcomes. The contract cannot prevent a sponsor from observing outcomes outside the ledger, and it does not itself execute the neural network. Its guarantees concern recorded state transitions and the reproducibility checks performed by auditors.
+
+The intended deployment is a permissioned ledger operated within the UAE, consistent with the confidentiality obligations of Federal Law No. 2 of 2019 \cite{uae2019}. Clinical oversight would remain with the relevant ethics committees and health authorities, including the framework established by Federal Decree-Law No. 38 of 2024 \cite{uae2024}. The implemented contract nevertheless stores numerical outcomes and pseudonymous family identifiers. A production system would need encryption or confidential computation for these inputs; hashing alone would not make them confidential.
+
+
+\section{Experiments}
+\subsection{Data and Trial Simulation}
+We used two public datasets. The first is the Infant Health and Development Program (IHDP) benchmark, which combines real infant covariates with simulated potential outcomes \cite{hill2011}. We used five NPCI realizations distributed with CEVAE, each containing 747 records and 25 covariates. Each realization was split into 485 historical records and 262 held-out records. Subgroups were defined by whether the sixth covariate exceeded its median.
+
+The second dataset is the UCI Diabetes 130-US Hospitals dataset \cite{strack2014,uci2016}. We retained the first recorded encounter for each patient and sampled 2,400 patients per seed. Eight baseline or hospitalization variables were used: age, sex, length of stay, numbers of laboratory procedures and medications, previous inpatient visits, number of diagnoses, and insulin use. Of these patients, 1,500 formed the historical cohort and 900 the held-out pool. Historical treatment assignment and both potential outcomes were simulated from a nonlinear structural model; therefore, this benchmark does not estimate the effect of an actual diabetes treatment. The subgroup split was age below 70 versus 70 years or older. Neither dataset represents a UAE population or a specific rare disease.
+
+Covariates and outcomes were standardized using historical data only. For each of five seeds, we simulated 40 trials in each of six scenarios, giving 2,400 trials. Each trial was analyzed under a null effect and under a constant treatment effect of 0.5. The initial trial contained 64 patients, 32 per subgroup, with eight controls and 24 treated patients in each subgroup.
+
+The scenarios were:
+\begin{itemize}
+\item \emph{Concordant}: held-out patients followed the original outcome distribution.
+\item \emph{Familial}: historical and trial patients belonged to simulated families of one to three members. Family sizes were drawn with probabilities 0.3, 0.4, and 0.3, and a shared normal effect with standard deviation 0.45 was added to outcomes. Historical and trial families were disjoint.
+\item \emph{Global shift}: all trial control outcomes increased by 0.7.
+\item \emph{Opposing shift}: control outcomes increased by 0.7 in one subgroup and decreased by 0.7 in the other.
+\item \emph{Variance shift}: additional independent normal noise with standard deviation 0.9 was added.
+\item \emph{Covariate shift}: trial patients were sampled preferentially according to the exponential of the first standardized covariate.
+\end{itemize}
+
+\subsection{Training, Baselines, and Metrics}
+The causal VAE was trained for 250 full-batch epochs with Adam. An internal 20\% of historical data selected the checkpoint every ten epochs. Calibration used a separate historical split, grouped by family in the familial scenario: a ridge model fitted to approximately 75\% of historical records provided residual variance and family-correlation estimates on the remainder. The main generative model was trained on the complete historical cohort.
+
+Baselines comprised an unadjusted comparison with the same 16 real controls; a balanced randomized trial with 32 controls and 32 treated patients; the historical control mean; five-nearest-neighbor matching; ridge regression; random forest; TARNet; and the causal VAE without discounting. We also evaluated prognostic adjustment, which always corrects the generated controls using the full control residual; test-then-pool; and a two-component robust Bayesian borrowing rule. The last baseline averages agreement and disagreement hypotheses with equal prior probability and a disagreement-bias standard deviation of 0.5. An additional comparison always enrolled the expanded cohort of 80 patients and applied robust Bayesian borrowing.
+
+Ablations removed fallback, replaced subgroup-specific agreement with global agreement, ignored family correlation, removed propensity weighting, removed the dispersion check, or removed the additional variance allowance. Except for the complete KinSeal method, ablations used only the initial cohort. We also applied the same subgroup borrowing rule to ridge predictions without fallback.
+
+Estimation error, type-I error, and coverage are reported for null trials; power is the proportion of active-effect trials with a positive significant result. Subgroup error is the root mean square error across the two subgroup-specific estimates. We computed paired bootstrap intervals by resampling the five training seeds 1,000 times. Because only five seeds were used, these intervals are descriptive.
+
+\subsection{Counterfactual Prediction}
+Table~\ref{tab:models} reports prediction error against the expected control outcome on held-out patients in the nonfamilial setting. The causal VAE was competitive on the nonlinear diabetes-based benchmark but did not uniformly outperform simpler predictors. TARNet had the lowest error on the diabetes-based data, and ridge regression had the lowest error on IHDP. Propensity weighting did not improve predictive accuracy in these runs. Thus, the subsequent trial results should not be interpreted as evidence that the causal VAE is the most accurate predictor for every clinical dataset.
+
+\begin{table}[t]
+\centering
+\caption{Held-out control-outcome RMSE, mean $\pm$ standard deviation across five seeds, without simulated family effects.}
+\label{tab:models}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcc}
+\toprule
+Model & IHDP & Diabetes-based \\
+\midrule
+% BEGIN TABLE models
+Causal VAE & 0.219 $\pm$ 0.060 & 0.199 $\pm$ 0.025 \\
+Causal VAE, unweighted & 0.220 $\pm$ 0.058 & 0.188 $\pm$ 0.016 \\
+Ridge & 0.201 $\pm$ 0.065 & 0.223 $\pm$ 0.010 \\
+Random forest & 0.295 $\pm$ 0.137 & 0.293 $\pm$ 0.020 \\
+TARNet & 0.205 $\pm$ 0.060 & 0.169 $\pm$ 0.022 \\
+5-NN matching & 0.457 $\pm$ 0.110 & 0.362 $\pm$ 0.018 \\
+Historical mean & 0.680 $\pm$ 0.209 & 0.776 $\pm$ 0.025 \\
+% END TABLE models
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Treatment-Effect Estimation}
+Table~\ref{tab:main} summarizes all scenarios. KinSeal reduced RMSE from 0.303 for the fully synthetic causal VAE to 0.152, a reduction of 50.0\%, and reduced type-I error from 16.3\% to 6.2\%. Its power was 91.2\%, compared with 63.9\% for the balanced trial. It used 20.5 real controls on average, including fallback recruitment.
+
+KinSeal did not achieve the lowest overall RMSE. Robust Bayesian borrowing achieved 0.143 with 16 real controls, and always expanding the cohort reduced RMSE further to 0.123. The paired difference in RMSE between KinSeal and robust Bayesian borrowing was 0.0086 (bootstrap interval 0.0046 to 0.0127). KinSeal's pooled type-I error also remained above the nominal 5\%.
+
+\begin{table*}[t]
+\centering
+\caption{Treatment-effect estimation pooled across both datasets and six scenarios. Bias, RMSE, type-I error, and coverage refer to null trials; power refers to an effect of 0.5. Controls are the mean number of real control patients.}
+\label{tab:main}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Method & RMSE & Bias & Type-I error (\%) & Coverage (\%) & Power (\%) & Controls \\
+\midrule
+% BEGIN TABLE main
+Real controls only & 0.277 & -0.002 & 7.8 & 92.2 & 53.9 & 16.0  \\
+Balanced RCT & 0.224 & -0.004 & 5.9 & 94.1 & 63.9 & 32.0  \\
+Historical controls & 0.423 & +0.293 & 21.0 & 79.0 & 89.2 & 16.0  \\
+5-NN matching & 0.342 & +0.197 & 17.2 & 82.8 & 89.8 & 16.0  \\
+Ridge synthetic & 0.306 & +0.127 & 16.3 & 83.7 & 85.1 & 16.0  \\
+Random forest synthetic & 0.323 & +0.160 & 17.0 & 83.0 & 87.6 & 16.0  \\
+TARNet synthetic & 0.303 & +0.121 & 16.2 & 83.8 & 85.0 & 16.0  \\
+Full synthetic causal VAE & 0.303 & +0.120 & 16.3 & 83.7 & 84.9 & 16.0  \\
+Prognostic adjustment & 0.193 & -0.001 & 7.4 & 92.6 & 82.5 & 16.0  \\
+Test-then-pool & 0.165 & +0.002 & 5.6 & 94.4 & 82.2 & 16.0  \\
+Robust Bayesian borrowing & 0.143 & +0.008 & 5.5 & 94.5 & 92.0 & 16.0  \\
+Always expanded robust & 0.123 & +0.007 & 5.2 & 94.8 & 94.5 & 24.0  \\
+\textbf{KinSeal} & 0.152 & +0.000 & 6.2 & 93.8 & 91.2 & 20.5  \\
+% END TABLE main
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Fig.~\ref{fig:scenarios} shows results by scenario. In the concordant and familial scenarios, KinSeal had RMSE values of 0.096 and 0.123. Under a global shift, its RMSE was 0.134, compared with 0.142 for robust Bayesian borrowing. Under opposing shifts, however, robust Bayesian borrowing had lower overall RMSE (0.090 versus 0.141), because errors in the two subgroups largely canceled in the average effect.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.98\textwidth]{figures/fig2_scenarios.pdf}
+\caption{RMSE under the null effect for each dataset and scenario. Each point summarizes 200 simulated trials.}
+\label{fig:scenarios}
+\end{figure*}
+
+Table~\ref{tab:subgroups} examines subgroup-specific estimates. Under opposing shifts, KinSeal reduced subgroup RMSE to 0.197, compared with 0.535 for robust Bayesian borrowing and 0.361 for global agreement without fallback. This advantage is relevant when clinicians need separate estimates for prespecified patient groups. In concordant and familial settings, however, estimating separate subgroup corrections increased subgroup error relative to some simpler methods.
+
+\begin{table}[t]
+\centering
+\caption{Subgroup-specific RMSE. Full: fully synthetic causal VAE; Robust: robust Bayesian borrowing; Global: global agreement without fallback.}
+\label{tab:subgroups}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\toprule
+Scenario & Full & Robust & Global & KinSeal \\
+\midrule
+% BEGIN TABLE subgroups
+Concordant & 0.111 & 0.128 & 0.121 & 0.131 \\
+Familial & 0.150 & 0.172 & 0.161 & 0.176 \\
+Global shift & 0.709 & 0.196 & 0.207 & 0.188 \\
+Opposing shift & 0.714 & 0.535 & 0.361 & 0.197 \\
+Variance shift & 0.204 & 0.296 & 0.401 & 0.354 \\
+Covariate shift & 0.108 & 0.137 & 0.130 & 0.134 \\
+% END TABLE subgroups
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Borrowing and Ablations}
+Fig.~\ref{fig:borrowing} shows how borrowing changed across scenarios. Fallback occurred in 13.3\% of concordant trials and in nearly all trials with global, opposing, or variance shifts. The unnecessary fallbacks in concordant trials are a practical cost of assessing agreement with only eight controls per subgroup.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.98\textwidth]{figures/fig3_borrowing.pdf}
+\caption{Adaptive borrowing and fallback recruitment, pooled across datasets. Global agreement and robust Bayesian borrowing in panel (a) use the initial cohort only.}
+\label{fig:borrowing}
+\end{figure*}
+
+Removing fallback increased RMSE from 0.152 to 0.176 and type-I error from 6.2\% to 8.0\% (Table~\ref{tab:ablation}). Removing the additional variance allowance left point estimates unchanged relative to the no-fallback analysis but increased type-I error to 12.1\%. In the familial scenario, ignoring family correlation without fallback increased type-I error from 2.8\% to 4.3\%, while RMSE changed only from 0.125 to 0.126. Removing the dispersion check without fallback gave an overall RMSE of 0.154, lower than the 0.176 obtained with the dispersion check and without fallback. Thus, the dispersion check was not uniformly beneficial; it also contributed to more frequent fallback recruitment.
+
+\begin{table}[t]
+\centering
+\caption{Ablation results pooled across datasets and scenarios. All variants except KinSeal omit fallback.}
+\label{tab:ablation}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\toprule
+Variant & RMSE & Type-I (\%) & Power (\%) & Weight \\
+\midrule
+% BEGIN TABLE ablation
+No fallback & 0.176 & 8.0 & 89.0 & 0.48  \\
+Global agreement & 0.164 & 5.0 & 89.8 & 0.51  \\
+Ignore family correlation & 0.176 & 8.3 & 89.0 & 0.48  \\
+No propensity weighting & 0.176 & 8.2 & 89.0 & 0.47  \\
+No dispersion check & 0.154 & 8.0 & 93.4 & 0.59  \\
+No bias allowance & 0.176 & 12.1 & 90.1 & 0.48  \\
+Ridge adaptive & 0.178 & 7.8 & 89.2 & 0.48  \\
+KinSeal & 0.152 & 6.2 & 91.2 & 0.43  \\
+% END TABLE ablation
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Selective Generation and Analysis}
+For the first 20 repetitions of every seed, dataset, and scenario, a simulated sponsor generated 12 candidate synthetic cohorts and selected the one giving the largest positive standardized treatment effect. A second strategy also selected among five analyses: full borrowing, test-then-pool, global borrowing, subgroup borrowing, and full correction.
+
+As shown in Fig.~\ref{fig:selection}, selecting only the seed increased type-I error modestly, from 16.3\% to 17.2\%, relative to a single fully synthetic generation. Selecting both seed and analysis increased type-I error to 24.0\% and bias to 0.198. On the same 1,200 trials, KinSeal had type-I error of 5.8\%. Averaging 32 draws limits the effect of seed selection alone; choosing among analysis rules created a larger opportunity for selective reporting.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.95\linewidth]{figures/fig4_selection.pdf}
+\caption{Null rejection rates in the matched selective-reporting experiment. The dashed line marks the nominal 5\% level.}
+\label{fig:selection}
+\end{figure}
+
+\subsection{Smart-Contract Execution}
+The contract was compiled with Solidity 0.8.24 and executed on Ganache 7.9.2. Twelve test groups passed, covering approval, enrollment, randomness, auditor agreement, outcome ordering, timeout abortion, and six end-to-end trials. In each end-to-end trial, the contract locked hashes of the actual model and analysis files, and the seed revealed by the contract was passed to the Python generator. Four of these trials entered fallback. All six on-chain estimates and variances agreed with the Python analysis to within $10^{-6}$.
+
+Table~\ref{tab:gas} reports mean gas consumption. The largest costs arose from randomization, which compares pairs of patients, and from finalization, which groups residuals by family. These costs are relevant to a permissioned deployment even though the local test does not measure a monetary transaction fee.
+
+\begin{table}[t]
+\centering
+\caption{Mean gas consumption on the local EVM.}
+\label{tab:gas}
+\footnotesize
+\begin{tabular}{lr}
+\toprule
+Operation & Gas \\
+\midrule
+% BEGIN TABLE gas
+Deploy contract & 3{,}900{,}368 \\
+Propose protocol & 227{,}751 \\
+Enroll 16 patients & 1{,}688{,}650 \\
+Final reveal and randomize & 4{,}807{,}477 \\
+First generation attestation (64) & 1{,}598{,}256 \\
+Second generation attestation & 102{,}593 \\
+Compute borrowing weights & 1{,}221{,}196 \\
+Finalize 64 patients & 2{,}462{,}559 \\
+Finalize 80 patients & 3{,}619{,}637 \\
+% END TABLE gas
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+The results support separating the flexibility of generative modeling from the rules governing a clinical comparison. A generative model can produce patient-specific control outcomes, while a contract fixes the model and analysis before enrollment and determines subsequent actions from concurrent control data. For a UAE public-hospital consortium, this division would allow participating hospitals and an ethics committee to agree on a common procedure before a sponsor recruits patients.
+
+The statistical findings also show a trade-off. Subgroup-specific checks protect against heterogeneous discrepancies, but small subgroups provide noisy agreement estimates. If the primary objective is only an overall average effect, a global robust borrowing method can be more efficient, as observed here. If subgroup effects are clinically important, the additional protection can justify some loss of overall precision. The choice should be made before enrollment.
+
+Fallback recruitment improved accuracy but consumed additional patients. In a rare-disease setting, those patients may be difficult to recruit, and assigning additional patients to control requires a separate ethical justification. A public hospital could instead prespecify a reserve cohort or treat fallback as a signal to stop and redesign the study. The always-expanded baseline demonstrates that recruiting more patients for every trial can yield still lower error; KinSeal offers a conditional compromise rather than a universally optimal sample size.
+
+\section{Limitations}
+The evaluation is semi-synthetic. IHDP concerns infants, and the diabetes-based outcomes, treatment assignments, and all family structures were simulated. The study therefore does not establish clinical validity for UAE patients, genomic subgroups, or rare diseases. Prospective validation with appropriately governed local data would be required.
+
+The causal interpretation assumes no unmeasured historical confounding and sufficient overlap between treatment groups. The model generates outcomes from baseline covariates and does not recover individual latent counterfactuals. Only continuous outcomes and two subgroups were studied. The borrowing thresholds and variance allowance were fixed for the experiments but were not derived from an optimality criterion. Type-I error exceeded 5\% in several shifted scenarios, particularly under increased variance.
+
+The blockchain experiments ran on a single local EVM. Gas measurements establish execution costs but not consensus latency, availability, or operating costs of a hospital consortium. The contract exposes numerical outcomes to ledger participants and stores historical identifiers directly, which would be expensive for large registries. Two auditors are trusted to reproduce generation correctly. Finally, an aborted trial does not prevent a sponsor from proposing a new trial, and a sponsor could train several candidate models before locking one; ethics review and independent historical validation would be needed to limit that earlier selection.
+
+\section{Conclusion}
+KinSeal combines causal generation of control outcomes with a smart contract that locks the trial protocol, derives randomness after enrollment, calculates family-aware borrowing, and triggers additional recruitment when generated and real controls disagree. In 2,400 simulated trials, it substantially reduced error and false-positive findings compared with unrestricted use of synthetic controls. It also improved subgroup estimates under opposing shifts, while a global robust Bayesian method remained more accurate for the overall effect. These results motivate further evaluation in governed, prospective studies within UAE public hospitals.
+
+\section*{Data and Code Availability}
+The source code, smart contract, tests, and experimental results are available at \url{https://github.com/papersC/KinSeal-UAE-Synthetic-Control-Trials}. The original datasets are publicly available from the sources cited above.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

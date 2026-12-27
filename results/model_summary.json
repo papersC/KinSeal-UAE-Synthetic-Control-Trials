@@ -1,0 +1,282 @@
+[
+  {
+    "dataset": "ihdp",
+    "familial": 0,
+    "model": "Causal VAE",
+    "rmse": 0.21934888886064208,
+    "rmse_sd": 0.05954444736731056,
+    "bias": -0.009024376755020515,
+    "wasserstein": 0.09371773905033035,
+    "train_seconds": 2.1030993938446043
+  },
+  {
+    "dataset": "ihdp",
+    "familial": 0,
+    "model": "Ridge",
+    "rmse": 0.20145702008338584,
+    "rmse_sd": 0.06454002612470429,
+    "bias": -0.01374370582710482,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "ihdp",
+    "familial": 0,
+    "model": "Random forest",
+    "rmse": 0.29472115888531825,
+    "rmse_sd": 0.1373555275716437,
+    "bias": -0.02808678215646006,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "ihdp",
+    "familial": 0,
+    "model": "TARNet",
+    "rmse": 0.2051412697200814,
+    "rmse_sd": 0.059877398370876016,
+    "bias": -0.005907231990832777,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "ihdp",
+    "familial": 0,
+    "model": "5-NN matching",
+    "rmse": 0.4568417685200018,
+    "rmse_sd": 0.10979302988556737,
+    "bias": -0.03535820341191191,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "ihdp",
+    "familial": 0,
+    "model": "Historical mean",
+    "rmse": 0.6800272919901923,
+    "rmse_sd": 0.2088702081646179,
+    "bias": -0.04392973627493043,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "ihdp",
+    "familial": 0,
+    "model": "Causal VAE without propensity weights",
+    "rmse": 0.21965366068149939,
+    "rmse_sd": 0.05800598717811359,
+    "bias": -0.008174832391632678,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "ihdp",
+    "familial": 1,
+    "model": "Causal VAE",
+    "rmse": 0.4927954396712216,
+    "rmse_sd": 0.025726577597086166,
+    "bias": -0.012585097484008368,
+    "wasserstein": 0.1342969838532066,
+    "train_seconds": 1.845947790145874
+  },
+  {
+    "dataset": "ihdp",
+    "familial": 1,
+    "model": "Ridge",
+    "rmse": 0.48388167359784084,
+    "rmse_sd": 0.026015731070193535,
+    "bias": -0.02392582596319352,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "ihdp",
+    "familial": 1,
+    "model": "Random forest",
+    "rmse": 0.5436476215759445,
+    "rmse_sd": 0.07605627725033805,
+    "bias": -0.042657851890039365,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "ihdp",
+    "familial": 1,
+    "model": "TARNet",
+    "rmse": 0.48710821974735613,
+    "rmse_sd": 0.02182982990621133,
+    "bias": -0.010956570701359405,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "ihdp",
+    "familial": 1,
+    "model": "5-NN matching",
+    "rmse": 0.6459001361068452,
+    "rmse_sd": 0.06678992690848924,
+    "bias": -0.04239479277995113,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "ihdp",
+    "familial": 1,
+    "model": "Historical mean",
+    "rmse": 0.7993128535492742,
+    "rmse_sd": 0.15339802790750245,
+    "bias": -0.05312407851013727,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "ihdp",
+    "familial": 1,
+    "model": "Causal VAE without propensity weights",
+    "rmse": 0.4927736096775318,
+    "rmse_sd": 0.023092093077067864,
+    "bias": -0.011937855879838751,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "diabetes",
+    "familial": 0,
+    "model": "Causal VAE",
+    "rmse": 0.1993164305036928,
+    "rmse_sd": 0.02539321011201861,
+    "bias": -0.004158554485604708,
+    "wasserstein": 0.050554875880484816,
+    "train_seconds": 2.2175179958343505
+  },
+  {
+    "dataset": "diabetes",
+    "familial": 0,
+    "model": "Ridge",
+    "rmse": 0.22309007340671924,
+    "rmse_sd": 0.010239995464828107,
+    "bias": -0.008580840644911885,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "diabetes",
+    "familial": 0,
+    "model": "Random forest",
+    "rmse": 0.2932709906544818,
+    "rmse_sd": 0.020238868782544803,
+    "bias": -0.052530293950410326,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "diabetes",
+    "familial": 0,
+    "model": "TARNet",
+    "rmse": 0.16918771942193794,
+    "rmse_sd": 0.021904917673973415,
+    "bias": -0.006987096337569385,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "diabetes",
+    "familial": 0,
+    "model": "5-NN matching",
+    "rmse": 0.36233453995638726,
+    "rmse_sd": 0.017817182902193158,
+    "bias": -0.10486294627923406,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "diabetes",
+    "familial": 0,
+    "model": "Historical mean",
+    "rmse": 0.7761185848597255,
+    "rmse_sd": 0.024500078376887998,
+    "bias": -0.23841763789968212,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "diabetes",
+    "familial": 0,
+    "model": "Causal VAE without propensity weights",
+    "rmse": 0.18753618662167998,
+    "rmse_sd": 0.01580506102276032,
+    "bias": -0.006104202623550391,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "diabetes",
+    "familial": 1,
+    "model": "Causal VAE",
+    "rmse": 0.5017782486290242,
+    "rmse_sd": 0.006069070699556793,
+    "bias": 0.011865541972100607,
+    "wasserstein": 0.11683397160843703,
+    "train_seconds": 2.137524223327637
+  },
+  {
+    "dataset": "diabetes",
+    "familial": 1,
+    "model": "Ridge",
+    "rmse": 0.5049118826171415,
+    "rmse_sd": 0.01155078796768597,
+    "bias": 0.001498417668183928,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "diabetes",
+    "familial": 1,
+    "model": "Random forest",
+    "rmse": 0.5524907345602449,
+    "rmse_sd": 0.03133405801506954,
+    "bias": -0.04313920405993617,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "diabetes",
+    "familial": 1,
+    "model": "TARNet",
+    "rmse": 0.5009353826581479,
+    "rmse_sd": 0.02032743125595014,
+    "bias": 0.01567990738146698,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "diabetes",
+    "familial": 1,
+    "model": "5-NN matching",
+    "rmse": 0.6152203927145428,
+    "rmse_sd": 0.019513115526562284,
+    "bias": -0.09647315215833432,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "diabetes",
+    "familial": 1,
+    "model": "Historical mean",
+    "rmse": 0.8961109260968317,
+    "rmse_sd": 0.032991347962924245,
+    "bias": -0.2278354318480494,
+    "wasserstein": null,
+    "train_seconds": null
+  },
+  {
+    "dataset": "diabetes",
+    "familial": 1,
+    "model": "Causal VAE without propensity weights",
+    "rmse": 0.49570140975743604,
+    "rmse_sd": 0.01673954402130561,
+    "bias": 0.011992661388368117,
+    "wasserstein": null,
+    "train_seconds": null
+  }
+]

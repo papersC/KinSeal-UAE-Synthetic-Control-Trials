@@ -1,0 +1,38 @@
+[
+  {
+    "label": "ihdp/concordant",
+    "estimate_difference": 3.450220437128948e-08,
+    "variance_difference": 3.84174357725281e-08,
+    "weight_difference": 1.1354850559808227e-08
+  },
+  {
+    "label": "ihdp/opposing_shift",
+    "estimate_difference": 2.5533368197550033e-08,
+    "variance_difference": 5.1065158788998755e-08,
+    "weight_difference": 1.3774754045736692e-09
+  },
+  {
+    "label": "ihdp/familial",
+    "estimate_difference": 1.7910807614818225e-08,
+    "variance_difference": 2.543290040721291e-08,
+    "weight_difference": 1.3816003896494067e-10
+  },
+  {
+    "label": "diabetes/concordant",
+    "estimate_difference": 2.8984566080580976e-08,
+    "variance_difference": 3.3891433581442754e-08,
+    "weight_difference": 0.0
+  },
+  {
+    "label": "diabetes/opposing_shift",
+    "estimate_difference": 3.182291441472529e-08,
+    "variance_difference": 4.130369885002594e-08,
+    "weight_difference": 2.249475355986519e-09
+  },
+  {
+    "label": "diabetes/familial",
+    "estimate_difference": 2.6068344038954194e-08,
+    "variance_difference": 3.398533046650165e-08,
+    "weight_difference": 2.6228808014394644e-10
+  }
+]
